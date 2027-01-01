@@ -1,12 +1,4 @@
-# Grubhub scraper v3
-#  - FIX: timezone glitch (zipcodes 'timezone' is an IANA string, not an int offset)
-#  - NEW: closed stores are no longer skipped -> details/hours are scraped
-#  - NEW: stores that show CLOSED but are inside their posted hours are FLAGGED
-#  - NEW (v3): duplicate-store protection
-#       * Pre-scrape:  dedup input.xlsx rows by Grubhub store ID (from the URL)
-#       * Post-scrape: hard-dedup by store ID or physical address (auto-removed)
-#       * Post-scrape: soft-check by name+zipcode (logged only, never auto-removed -
-#         chains can legitimately have two branches in the same zip)
+# Grubhub scraper 
 import pandas as pd
 import re
 import time
