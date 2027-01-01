@@ -243,34 +243,14 @@ def classify_store(live_closed, timings_text, iana_tz, now_utc, paused_evidence=
     return FLAG_LABEL, "Storefront closed but still lists pickup/delivery hours -> check"
 
 
-# ============================================================
 # ── NEW (v5): reading the two things that prove a store is PAUSED ──
-# ------------------------------------------------------------
-# Nothing here keys off position or CSS class. The absolute path
-#   /html/body/ghs-site-container/span/div/div[4]/.../div[2]/span/div
-# breaks the moment Grubhub adds a wrapper, and the classes are
-# styled-components hashes that change on every deploy:
-#   <span class="sc-fzpans sc-fzplWN hKcEsM">Preorder for 4:00pm.</span>
-# So each read anchors on TEXT Grubhub cannot change without changing what
-# the page says, then walks the ancestor axis to the node it needs.
-# ============================================================
-
-# 1. The banner. Same spot shows "Preorder for 4:00pm." or just "Closed".
-# 1. THE PREORDER ASK. This, and only this, is what makes a store PAUSED.
-#    A store that merely says "Closed" is NOT paused - it is FLAGGED when it
-#    should be open, and Closed when it should be closed. Matching the bare
-#    word "Closed" here is what made flagged stores show up as paused.
 _PAUSE_BANNER_XPATHS = [
     "//span[contains(text(),'Preorder for')]",
     "//*[contains(text(),'Preorder for')]",
     "//*[@id='navSection-categories']//span[contains(text(),'Preorder for')]",
 ]
 
-# 2. The Delivery/Pickup tab pair: find the 'Delivery' label, then climb to
-#    the NEAREST ancestor that also contains 'Pickup'. That is the lowest
-#    common ancestor of the two tabs - the container the absolute path ends
-#    at - reached without counting a single div. ancestor:: is a reverse
-#    axis, so [1] is the closest one, not the outermost.
+# 2. The Delivery/Pickup tab pair: find the 'Delivery' label, 
 _TABS_XPATHS = [
     "//*[normalize-space(text())='Delivery']/ancestor::*[contains(.,'Pickup')][1]",
     "//*[normalize-space(text())='Pickup']/ancestor::*[contains(.,'Delivery')][1]",
@@ -278,12 +258,9 @@ _TABS_XPATHS = [
 ]
 
 # "Preorder for 4:00pm." / "Preorder for 1:30am tomorrow." / "...on Sep 14."
-# The TIME is required: a bare "Preorder" button sits on plenty of pages.
 _PREORDER_TEXT_RE = re.compile(r"pre-?order\s+for\s+\d{1,2}(?::\d{2})?\s*[ap]\.?m", re.I)
 
 # "Out of range" / "doesn't deliver to your address" describe the MISSING
-# LOCATION PIN, not the store. The scraper never sets an address, so healthy
-# open stores show these. They must never read as a channel being live OR shut.
 _ADDRESS_NOISE_RE = re.compile(
     r"out of range|too far|doesn'?t deliver|does not deliver|update address|enter your address",
     re.I)
@@ -298,10 +275,7 @@ def _el_text(el, cap=220):
     except Exception:
         return ""
     return re.sub(r"\s*\n\s*", " ", t)[:cap]
-
-
-# "This menu isn't available right now" - the wording under the hero when a
-# storefront has nothing to sell. Curly and straight apostrophes both appear.
+# "This menu isn't available right now" - the wording under the hero when a storefront has nothing to sell. Curly and straight apostrophes both appear.
 _NO_MENU_RE = re.compile(
     r"menu\s+(isn'?t|is\s+not|not)\s+available"
     r"|menu\s+unavailable"
@@ -329,28 +303,12 @@ def read_menu_unavailable(driver):
     return line[:80]
 
 
-# ── NEW (v5.4): rating / review count ──
-# The old block used class and data-testid guesses (".rating-value",
-# "[data-testid*='rating']"). Those are styled-components hashes on Grubhub,
-# so they matched nothing and every store came back 0.0 / 0. This reads the
-# header text instead, the same way the banner and the tabs are read.
-#
-# Grubhub prints "New" in the rating slot for a store with no ratings yet -
-# that is a REAL answer, not a failure, so it is reported as "New" rather
-# than being silently written out as 0.0.
-
-# "4.4 (14 ratings)" / "4.5 • 200+ ratings" / "4.2 stars, 1,203 reviews"
-# The rating MUST carry its decimal point. Without that, "37 reviews" was
-# being split into a rating of 3 and a count of 7.
+#  rating / review count ──
 _RATING_PAIR_RE = re.compile(
     r"(?<![\d.])([0-5]\.\d)\s*(?:stars?)?\s*[\(•,\-\|]?\s*([\d,]+)\s*\+?\s*(?:ratings?|reviews?)",
     re.I)
 _RATING_ONLY_RE = re.compile(r"(?<![\d.])([0-5]\.\d)(?!\d)\s*(?:stars?|out of 5)?", re.I)
 _COUNT_ONLY_RE = re.compile(r"([\d,]+)\s*\+?\s*(?:ratings?|reviews?)", re.I)
-# "New" where a rating would otherwise be: "New | 1080 Creekview Ridge Ct".
-# Anchored on the separator that FOLLOWS it, not on a newline: the header
-# text is flattened to a single line before this runs, so \n anchors never
-# match. Requiring the separator also keeps a shop called "New York
 # Flowers\" from being mistaken for an unrated store.
 _NEW_STORE_RE = re.compile(r"(?<![A-Za-z])New\s*(?:[\|•·]|$)")
 
@@ -460,10 +418,7 @@ def read_pause_evidence(driver):
             return f"'{banner}' with Delivery and Pickup both closed"
 
     return f"'{banner}'"
-
-# ============================================================
-
-
+# 
 def machine_name():
     """── NEW (v5): who ran this. Goes in the subject AND the body. Because the
        send uses your own Gmail, a copy of every run lands in your Sent folder
@@ -480,8 +435,8 @@ def machine_name():
 
 
 def send_email_report(file_path, recipient_email, store_count=0):
-    sender_email = "t2001e01s01t@gmail.com"
-    sender_password = "gdez pcox datp rdnf"   # ── CHANGE: redacted; put your app password back here
+    sender_email = "email" #the email where the app is created 
+    sender_password = "password"   # ── CHANGE: redacted; put your app password back here
 
     msg = MIMEMultipart()
     msg['From'] = sender_email
@@ -577,9 +532,7 @@ def load_automation_config():
 
     input_records = df[["website_url", "zipcode"]].dropna(subset=["website_url"]).copy()
 
-    # ── CHANGE (v3): dedup input rows by Grubhub store ID before we ever scrape.
-    #    Catches exact-duplicate rows AND same store listed under different URL
-    #    formatting (slug present/absent, http vs https, trailing slash, etc). ──
+   # dedup input rows by Grubhub store ID before we ever scrape.
     input_records["_dedup_key"] = input_records["website_url"].apply(extract_store_id)
 
     dupes = input_records[input_records.duplicated(subset="_dedup_key", keep=False)]
@@ -786,17 +739,6 @@ def run_single_scrape(input_data, recipient_email):
                 live_closed, timings, tz_iana, now_utc,
                 paused_evidence, no_menu_evidence)                         # ── NEW (v5.3)
             store_local = now_utc.astimezone(pytz.timezone(tz_iana)).strftime('%d-%m %I:%M %p')
-
-            # ============================================================
-            # ── CHANGE (v3): duplicate check before appending this row ──
-            #   HARD dedup (auto-removed): same Grubhub store ID, or same
-            #     physical address - these can't legitimately be two
-            #     different real stores.
-            #   SOFT check (logged only, never removed): same store name +
-            #     same zipcode but different ID/address - chains can
-            #     legitimately have two branches in one zip, so this is
-            #     just flagged for manual review, not dropped.
-            # ============================================================
             store_id_key = extract_store_id(url)
             addr_key = _norm(address)
             zip_key = clean_zip_5(zip_val)
